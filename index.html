@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Command Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --void:#05070d;--panel:#0b0f1a;--card:#0f1420;--inp:#141927;--hov:#1a2133;
+  --gold:#c9a84c;--gdim:#8a6f30;--cyan:#00d4ff;--grn:#00e676;--red:#ff3d57;--org:#ff9800;
+  --bdr:rgba(201,168,76,0.18);--bdrs:rgba(201,168,76,0.38);
+  --t1:#e8e4d8;--t2:#7a8099;--t3:#3d4460;
+  --ff:'Barlow',sans-serif;--fm:'Share Tech Mono',monospace;--fc:'Barlow Condensed',sans-serif;
+}
+html,body{height:100%;background:var(--void);color:var(--t1);font-family:var(--ff);font-size:14px;overflow-x:hidden}
+
+/* SHELL */
+.shell{display:flex;flex-direction:column;min-height:100vh}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:54px;
+  background:var(--panel);border-bottom:1px solid var(--bdrs);position:sticky;top:0;z-index:100;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:11px}
+.gem{width:28px;height:28px;border:1.5px solid var(--gold);transform:rotate(45deg);display:flex;align-items:center;justify-content:center}
+.gem-inner{width:11px;height:11px;background:var(--gold)}
+.brand-name{font-family:var(--fc);font-size:17px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
+.brand-sub{font-family:var(--fm);font-size:9px;color:var(--t2);letter-spacing:2px}
+.hdr-mid{text-align:center}
+.sess-date{font-family:var(--fm);font-size:11px;color:var(--t2);letter-spacing:1px}
+.sess-id{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px}
+.hdr-right{display:flex;align-items:center;gap:18px}
+.clock{font-family:var(--fm);font-size:22px;color:var(--gold);letter-spacing:2px;text-align:right}
+.clock-lbl{font-family:var(--fm);font-size:9px;color:var(--t2);letter-spacing:2px;text-align:right}
+.btn-pdf{display:flex;align-items:center;gap:8px;padding:7px 18px;background:transparent;
+  border:1.5px solid var(--gold);color:var(--gold);font-family:var(--fc);font-size:12px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.btn-pdf:hover{background:var(--gold);color:var(--void)}
+
+/* MAIN GRID */
+.main{flex:1;padding:18px 22px 70px;display:grid;grid-template-columns:265px 1fr 275px;gap:14px}
+
+/* PANEL */
+.pnl{background:var(--panel);border:1px solid var(--bdr);display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--bdr);background:rgba(201,168,76,.04)}
+.ph-dot{width:5px;height:5px;background:var(--gold);flex-shrink:0}
+.ph-ttl{font-family:var(--fc);font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--gold)}
+.ph-r{margin-left:auto;font-family:var(--fm);font-size:10px;color:var(--t2)}
+.pb{padding:12px 13px;flex:1;display:flex;flex-direction:column;gap:9px}
+
+/* FORM */
+.lbl{display:block;font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t2);margin-bottom:4px}
+input[type=text],input[type=number],select,textarea{
+  width:100%;background:var(--inp);border:1px solid var(--bdr);color:var(--t1);
+  font-family:var(--ff);font-size:13px;padding:7px 9px;outline:none;transition:border-color .2s}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--gold);background:var(--hov)}
+select{appearance:none;cursor:pointer;padding-right:26px;background-color:var(--inp);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a6f30'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center}
+select option{background:var(--card)}
+textarea{resize:vertical;min-height:75px;line-height:1.55}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+
+/* CHECKLIST */
+.chk-prog{height:2px;background:var(--card);margin-bottom:3px}
+.chk-fill{height:100%;background:linear-gradient(90deg,var(--gdim),var(--grn));transition:width .3s;width:0}
+.chk-list{display:flex;flex-direction:column;gap:5px}
+.chk-row{display:flex;align-items:center;gap:9px;padding:6px 8px;background:var(--card);
+  border:1px solid transparent;cursor:pointer;transition:all .15s;user-select:none}
+.chk-row:hover{border-color:var(--bdr)}
+.chk-row.on{border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.04)}
+.chk-box{width:14px;height:14px;border:1.5px solid var(--t3);flex-shrink:0;transition:all .15s;position:relative}
+.chk-row.on .chk-box{border-color:var(--grn);background:var(--grn)}
+.chk-tick{display:none;position:absolute;inset:0;align-items:center;justify-content:center}
+.chk-row.on .chk-tick{display:flex}
+.chk-tick::before{content:'';display:block;width:6px;height:4px;border-left:2px solid #05070d;border-bottom:2px solid #05070d;transform:rotate(-45deg) translateY(-1px)}
+.chk-lbl{font-size:12px;color:var(--t2);transition:color .15s}
+.chk-row.on .chk-lbl{color:var(--grn)}
+
+/* TOGGLE BUTTONS — shared pattern */
+.tog-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tog-btn{padding:10px;border:1.5px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fc);font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.tog-btn:hover{border-color:var(--bdrs);color:var(--t1);background:var(--hov)}
+/* direction */
+.tog-btn.long.on{background:rgba(0,230,118,.1);border-color:var(--grn);color:var(--grn)}
+.tog-btn.short.on{background:rgba(255,61,87,.1);border-color:var(--red);color:var(--red)}
+/* htf */
+.tog-btn.bull.on{background:rgba(0,230,118,.1);border-color:var(--grn);color:var(--grn)}
+.tog-btn.bear.on{background:rgba(255,61,87,.1);border-color:var(--red);color:var(--red)}
+
+/* RESULT BUTTONS */
+.res-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.res-btn{padding:9px;border:1.5px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fc);font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.res-btn:hover{border-color:var(--bdrs);color:var(--t1)}
+.res-btn.win.on{background:rgba(0,230,118,.12);border-color:var(--grn);color:var(--grn)}
+.res-btn.loss.on{background:rgba(255,61,87,.12);border-color:var(--red);color:var(--red)}
+.res-btn.be.on{background:rgba(255,152,0,.12);border-color:var(--org);color:var(--org)}
+
+/* R COUNTER */
+.r-disp{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bdr);padding:9px 12px}
+.r-num{font-family:var(--fm);font-size:28px;color:var(--cyan);letter-spacing:2px;transition:color .2s;line-height:1}
+.r-ctrl{display:flex;gap:5px}
+.r-btn{width:32px;height:32px;border:1px solid var(--bdr);background:var(--inp);color:var(--t1);
+  font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1;flex-shrink:0}
+.r-btn:hover{border-color:var(--gold);color:var(--gold)}
+.r-steps{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.r-slbl{font-family:var(--fm);font-size:9px;color:var(--t2);letter-spacing:1px}
+.r-sbtn{padding:3px 8px;border:1px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fm);font-size:10px;cursor:pointer;transition:all .15s}
+.r-sbtn:hover,.r-sbtn.on{border-color:var(--gold);color:var(--gold)}
+.r-rst{padding:3px 10px;border:1px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fm);font-size:10px;cursor:pointer;transition:all .15s;margin-left:auto}
+.r-rst:hover{border-color:var(--red);color:var(--red)}
+.r-hist{display:flex;flex-wrap:wrap;gap:4px;min-height:14px}
+.r-chip{font-family:var(--fm);font-size:9px;padding:2px 5px;border:1px solid}
+
+/* IMAGE BOXES */
+.img-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.img-box{position:relative;background:var(--card);border:1px dashed var(--bdr);min-height:140px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:border-color .2s;overflow:hidden;outline:none}
+.img-box:hover,.img-box:focus{border-color:var(--gdim)}
+.img-icon{font-size:22px;color:var(--t3);margin-bottom:4px;line-height:1}
+.img-sublbl{font-family:var(--fm);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin-bottom:4px}
+.img-hint{font-size:10px;color:var(--t3);text-align:center}
+.img-box img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.img-ov{position:absolute;inset:0;background:rgba(5,7,13,.75);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.img-box:hover .img-ov{opacity:1}
+.img-tag{position:absolute;top:0;left:0;font-family:var(--fm);font-size:9px;letter-spacing:2px;
+  padding:3px 7px;background:rgba(201,168,76,.9);color:var(--void)}
+.btn-rmv{padding:5px 12px;background:var(--red);color:#fff;border:none;font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px}
+
+/* FEELINGS */
+.feel-wrap{display:flex;flex-wrap:wrap;gap:5px}
+.feel-chip{padding:5px 10px;border:1px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fc);font-size:12px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:all .15s;user-select:none}
+.feel-chip:hover{border-color:var(--bdrs);color:var(--t1)}
+.feel-chip.on{border-color:var(--cyan);background:rgba(0,212,255,.08);color:var(--cyan)}
+
+/* GRADE */
+.grade-row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.grade-btn{padding:9px 4px;border:1.5px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fc);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+.grade-btn:hover{border-color:var(--bdrs);color:var(--t1)}
+.grade-btn.on{background:rgba(201,168,76,.15);border-color:var(--gold);color:var(--gold)}
+
+/* CONFIDENCE */
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;
+  background:var(--card);border:1px solid var(--bdr);outline:none;cursor:pointer;margin:4px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;background:var(--gold);cursor:pointer;border:none;border-radius:0}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--gold);cursor:pointer;border:none;border-radius:0}
+.conf-lbl-row{display:flex;justify-content:space-between;margin-top:2px}
+.conf-edge{font-family:var(--fm);font-size:9px;color:var(--t3)}
+.conf-mid{font-family:var(--fm);font-size:12px;color:var(--cyan)}
+
+/* DIV LINE */
+.divl{height:1px;background:var(--bdr);margin:2px 0}
+
+/* CLEAR ALL */
+.btn-clear{padding:8px 14px;border:1px solid var(--bdr);background:transparent;color:var(--t2);
+  font-family:var(--fm);font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .15s;align-self:flex-start}
+.btn-clear:hover{border-color:var(--red);color:var(--red)}
+
+/* NEWS BAR */
+.news{position:fixed;bottom:0;left:0;right:0;height:36px;background:var(--panel);
+  border-top:1px solid var(--bdrs);display:flex;align-items:center;overflow:hidden;z-index:200}
+.news-tag{flex-shrink:0;padding:0 13px;font-family:var(--fm);font-size:9px;letter-spacing:2px;
+  color:var(--void);background:var(--gold);height:100%;display:flex;align-items:center;gap:7px;text-transform:uppercase}
+.ndot{width:6px;height:6px;background:var(--red);border-radius:50%;animation:blink 1.2s ease-in-out infinite;flex-shrink:0}
+.news-wrap{flex:1;overflow:hidden;height:100%;display:flex;align-items:center}
+.ticker{display:flex;white-space:nowrap;animation:ticker 100s linear infinite}
+.ticker:hover{animation-play-state:paused}
+.ni{display:inline-flex;align-items:center;font-family:var(--fm);font-size:11px;color:var(--t2);padding:0 22px}
+.ni::after{content:'◆';color:var(--gdim);margin-left:22px;font-size:8px}
+.ni.hot{color:var(--gold)}
+.ni.alert{color:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--t3)}
+
+/* LAYOUT HELPERS */
+.col-l{display:flex;flex-direction:column;gap:14px}
+.col-c{display:flex;flex-direction:column;gap:13px}
+.col-r{display:flex;flex-direction:column;gap:13px}
+.c-top{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="brand">
+    <div class="gem"><div class="gem-inner"></div></div>
+    <div>
+      <div class="brand-name">Command Centre</div>
+      <div class="brand-sub">Trading Journal</div>
+    </div>
+  </div>
+  <div class="hdr-mid">
+    <div class="sess-date" id="sessDate"></div>
+    <div class="sess-id" id="sessId"></div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-pdf" id="btnPDF">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+        <path d="M7 1v8M4 6l3 3 3-3M1 10v1a2 2 0 002 2h8a2 2 0 002-2v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+      </svg>
+      Export PDF
+    </button>
+    <div>
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="clock-lbl">UTC Live</div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT COL -->
+  <div class="col-l">
+    <!-- CHECKLIST -->
+    <div class="pnl">
+      <div class="ph">
+        <div class="ph-dot"></div>
+        <span class="ph-ttl">Pre-Trade Checklist</span>
+        <span class="ph-r" id="chkScore">0 / 8</span>
+      </div>
+      <div class="pb">
+        <div class="chk-prog"><div class="chk-fill" id="chkFill"></div></div>
+        <div class="chk-list" id="chkList">
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Market session confirmed</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Higher timeframe bias aligned</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Key level identified</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Risk defined before entry</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">News events checked</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Confluence factors present</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Entry trigger confirmed</span></div>
+          <div class="chk-row"><div class="chk-box"><div class="chk-tick"></div></div><span class="chk-lbl">Stop loss placed</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSET -->
+    <div class="pnl">
+      <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">Asset Details</span></div>
+      <div class="pb">
+        <div>
+          <label class="lbl" for="fAsset">Instrument</label>
+          <input type="text" id="fAsset" placeholder="e.g. EUR/USD, XAUUSD, BTC/USD">
+        </div>
+        <div class="g2">
+          <div>
+            <label class="lbl" for="fTF">Timeframe</label>
+            <select id="fTF"><option value="">Select</option><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option><option>W1</option></select>
+          </div>
+          <div>
+            <label class="lbl" for="fSess">Session</label>
+            <select id="fSess"><option value="">Select</option><option>London</option><option>New York</option><option>Tokyo</option><option>Sydney</option><option>London / NY Overlap</option></select>
+          </div>
+          <div>
+            <label class="lbl" for="fEntry">Entry Price</label>
+            <input type="number" id="fEntry" placeholder="0.00000" step="any">
+          </div>
+          <div>
+            <label class="lbl" for="fSL">Stop Loss</label>
+            <input type="number" id="fSL" placeholder="0.00000" step="any">
+          </div>
+          <div>
+            <label class="lbl" for="fTP">Take Profit</label>
+            <input type="number" id="fTP" placeholder="0.00000" step="any">
+          </div>
+          <div>
+            <label class="lbl" for="fSize">Position Size</label>
+            <input type="number" id="fSize" placeholder="0.00" step="any">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER COL -->
+  <div class="col-c">
+
+    <!-- DIRECTION + RESULT -->
+    <div class="c-top">
+      <div class="pnl">
+        <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">Direction</span></div>
+        <div class="pb">
+          <div class="tog-row">
+            <button class="tog-btn long" id="btnLong">▲ Long</button>
+            <button class="tog-btn short" id="btnShort">▼ Short</button>
+          </div>
+          <div>
+            <label class="lbl" for="fStrat">Strategy / Setup</label>
+            <select id="fStrat">
+              <option value="">Select setup type</option>
+              <option>Break of Structure</option>
+              <option>Order Block</option>
+              <option>Fair Value Gap</option>
+              <option>Support / Resistance</option>
+              <option>Trend Continuation</option>
+              <option>Reversal</option>
+              <option>Breakout</option>
+              <option>Liquidity Sweep</option>
+              <option>Custom</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="pnl">
+        <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">Result</span></div>
+        <div class="pb">
+          <div class="res-row">
+            <button class="res-btn win" id="btnWin">Win</button>
+            <button class="res-btn loss" id="btnLoss">Loss</button>
+            <button class="res-btn be" id="btnBE">B/E</button>
+          </div>
+          <div class="g2">
+            <div>
+              <label class="lbl" for="fPnl">P&amp;L ($)</label>
+              <input type="number" id="fPnl" placeholder="0.00" step="0.01">
+            </div>
+            <div>
+              <label class="lbl" for="fPips">Pips / Points</label>
+              <input type="number" id="fPips" placeholder="0" step="0.1">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- R COUNTER -->
+    <div class="pnl">
+      <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">R Multiple Counter</span></div>
+      <div class="pb" style="gap:9px">
+        <div class="r-disp">
+          <div>
+            <div class="lbl" style="margin-bottom:3px">Current R</div>
+            <div class="r-num" id="rNum">+0.00R</div>
+          </div>
+          <div class="r-ctrl">
+            <button class="r-btn" id="rMinus">−</button>
+            <button class="r-btn" id="rPlus">+</button>
+          </div>
+        </div>
+        <div class="r-steps">
+          <span class="r-slbl">Step:</span>
+          <button class="r-sbtn on" data-step="0.25">0.25R</button>
+          <button class="r-sbtn" data-step="0.5">0.5R</button>
+          <button class="r-sbtn" data-step="1">1R</button>
+          <button class="r-sbtn" data-step="2">2R</button>
+          <button class="r-rst" id="rReset">RESET</button>
+        </div>
+        <div class="r-hist" id="rHist"></div>
+      </div>
+    </div>
+
+    <!-- IMAGES -->
+    <div class="pnl">
+      <div class="ph">
+        <div class="ph-dot"></div>
+        <span class="ph-ttl">Chart Screenshots</span>
+        <span class="ph-r" style="font-size:9px;color:var(--t3)">PASTE · CLICK · DRAG</span>
+      </div>
+      <div class="pb">
+        <div class="img-grid">
+          <div>
+            <label class="lbl">Before Entry</label>
+            <div class="img-box" id="imgA" tabindex="0">
+              <div class="img-icon">⬚</div>
+              <div class="img-sublbl">Before</div>
+              <div class="img-hint">Click, paste or drag</div>
+            </div>
+          </div>
+          <div>
+            <label class="lbl">After Exit</label>
+            <div class="img-box" id="imgB" tabindex="0">
+              <div class="img-icon">⬚</div>
+              <div class="img-sublbl">After</div>
+              <div class="img-hint">Click, paste or drag</div>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="filePick" accept="image/*" style="display:none">
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="pnl" style="flex:1">
+      <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">Trade Notes</span></div>
+      <div class="pb">
+        <textarea id="fNotes" style="flex:1;min-height:110px" placeholder="Describe your rationale, what went well, what to improve — be honest with yourself."></textarea>
+      </div>
+    </div>
+
+  </div><!-- /center -->
+
+  <!-- RIGHT COL -->
+  <div class="col-r">
+
+    <!-- FEELINGS -->
+    <div class="pnl">
+      <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">Emotional State</span></div>
+      <div class="pb">
+        <div>
+          <label class="lbl">Before Trade</label>
+          <div class="feel-wrap" id="feelB">
+            <span class="feel-chip">Calm</span>
+            <span class="feel-chip">Confident</span>
+            <span class="feel-chip">Anxious</span>
+            <span class="feel-chip">Excited</span>
+            <span class="feel-chip">Hesitant</span>
+            <span class="feel-chip">Focused</span>
+            <span class="feel-chip">FOMO</span>
+            <span class="feel-chip">Patient</span>
+            <span class="feel-chip">Rushed</span>
+            <span class="feel-chip">Disciplined</span>
+          </div>
+        </div>
+        <div class="divl"></div>
+        <div>
+          <label class="lbl">After Trade</label>
+          <div class="feel-wrap" id="feelA">
+            <span class="feel-chip">Satisfied</span>
+            <span class="feel-chip">Regret</span>
+            <span class="feel-chip">Relieved</span>
+            <span class="feel-chip">Frustrated</span>
+            <span class="feel-chip">Neutral</span>
+            <span class="feel-chip">Proud</span>
+            <span class="feel-chip">Revenge</span>
+            <span class="feel-chip">Motivated</span>
+            <span class="feel-chip">Overconfident</span>
+            <span class="feel-chip">Grounded</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARKET CONTEXT -->
+    <div class="pnl">
+      <div class="ph"><div class="ph-dot"></div><span class="ph-ttl">Market Context</span></div>
+      <div class="pb">
+        <div>
+          <label class="lbl">Higher TF Bias</label>
+          <div class="tog-row">
+            <button class="tog-btn bull" id="htfBull">Bullish</button>
+            <button class="tog-btn bear" id="htfBear">Bearish</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="fConf">Confidence Level</label>
+          <input type="range" id="fConf" min="1" max="10" value="5">
+          <div class="conf-lbl-row">
+            <span class="conf-edge">Low</span>
+            <span class="conf-mid" id="confDisp">5 / 10</span>
+            <span class="conf-edge">High</span>
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="fMistakes">Mistakes / Lessons</label>
+          <textarea id="fMistakes" style="min-height:58px" placeholder="What would you do differently?"></textarea>
+        </div>
+        <div>
+          <label class="lbl">Trade Grade</label>
+          <div class="grade-row">
+            <button class="grade-btn" data-grade="A">A</button>
+            <button class="grade-btn" data-grade="B">B</button>
+            <button class="grade-btn" data-grade="C">C</button>
+            <button class="grade-btn" data-grade="D">D</button>
+            <button class="grade-btn" data-grade="F">F</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-clear" id="btnClear">⟳  Clear All Fields</button>
+  </div><!-- /right -->
+
+</div><!-- /main -->
+
+<!-- NEWS -->
+<div class="news">
+  <div class="news-tag"><div class="ndot"></div>LIVE</div>
+  <div class="news-wrap"><div class="ticker" id="ticker"></div></div>
+</div>
+
+</div><!-- /shell -->
+
+<script>
+(function(){
+'use strict';
+
+/* STATE */
+var dir=null, res=null, htf=null, grade=null;
+var rVal=0, rStep=0.25, rHist=[];
+var imgAdata=null, imgBdata=null, fileTgt=null;
+
+/* CLOCK */
+function tick(){
+  var n=new Date(), p=function(x){return String(x).padStart(2,'0');};
+  document.getElementById('clock').textContent=p(n.getUTCHours())+':'+p(n.getUTCMinutes())+':'+p(n.getUTCSeconds());
+  var D=['SUN','MON','TUE','WED','THU','FRI','SAT'],M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('sessDate').textContent=D[n.getUTCDay()]+' '+n.getUTCDate()+' '+M[n.getUTCMonth()]+' '+n.getUTCFullYear();
+  document.getElementById('sessId').textContent='SESSION #'+n.getUTCFullYear()+p(n.getUTCMonth()+1)+p(n.getUTCDate())+'-'+p(n.getUTCHours())+p(n.getUTCMinutes());
+}
+setInterval(tick,1000); tick();
+
+/* CHECKLIST */
+document.getElementById('chkList').addEventListener('click',function(e){
+  var row=e.target.closest('.chk-row');
+  if(!row) return;
+  row.classList.toggle('on');
+  var all=document.querySelectorAll('.chk-row'), done=document.querySelectorAll('.chk-row.on');
+  document.getElementById('chkScore').textContent=done.length+' / '+all.length;
+  document.getElementById('chkFill').style.width=(done.length/all.length*100)+'%';
+});
+
+/* DIRECTION */
+function setDir(d){
+  dir=(dir===d)?null:d;
+  document.getElementById('btnLong').classList.toggle('on',dir==='long');
+  document.getElementById('btnShort').classList.toggle('on',dir==='short');
+}
+document.getElementById('btnLong').addEventListener('click',function(){setDir('long');});
+document.getElementById('btnShort').addEventListener('click',function(){setDir('short');});
+
+/* RESULT */
+function setRes(r){
+  res=(res===r)?null:r;
+  document.getElementById('btnWin').classList.toggle('on',res==='win');
+  document.getElementById('btnLoss').classList.toggle('on',res==='loss');
+  document.getElementById('btnBE').classList.toggle('on',res==='be');
+}
+document.getElementById('btnWin').addEventListener('click',function(){setRes('win');});
+document.getElementById('btnLoss').addEventListener('click',function(){setRes('loss');});
+document.getElementById('btnBE').addEventListener('click',function(){setRes('be');});
+
+/* HTF */
+function setHTF(h){
+  htf=(htf===h)?null:h;
+  document.getElementById('htfBull').classList.toggle('on',htf==='bull');
+  document.getElementById('htfBear').classList.toggle('on',htf==='bear');
+}
+document.getElementById('htfBull').addEventListener('click',function(){setHTF('bull');});
+document.getElementById('htfBear').addEventListener('click',function(){setHTF('bear');});
+
+/* CONFIDENCE */
+document.getElementById('fConf').addEventListener('input',function(){
+  document.getElementById('confDisp').textContent=this.value+' / 10';
+});
+
+/* GRADE */
+document.querySelectorAll('.grade-btn').forEach(function(b){
+  b.addEventListener('click',function(){
+    var g=this.dataset.grade;
+    if(grade===g){grade=null;document.querySelectorAll('.grade-btn').forEach(function(x){x.classList.remove('on');});return;}
+    grade=g;
+    document.querySelectorAll('.grade-btn').forEach(function(x){x.classList.remove('on');});
+    this.classList.add('on');
+  });
+});
+
+/* FEEL CHIPS */
+document.querySelectorAll('.feel-chip').forEach(function(c){
+  c.addEventListener('click',function(){this.classList.toggle('on');});
+});
+
+/* R COUNTER */
+function drawR(){
+  var el=document.getElementById('rNum');
+  el.textContent=(rVal>=0?'+':'')+rVal.toFixed(2)+'R';
+  el.style.color=rVal>0?'var(--grn)':rVal<0?'var(--red)':'var(--cyan)';
+  document.getElementById('rHist').innerHTML=rHist.slice(-12).map(function(v){
+    var c=v>=0?'var(--grn)':'var(--red)', b=v>=0?'rgba(0,230,118,.3)':'rgba(255,61,87,.3)';
+    return '<span class="r-chip" style="color:'+c+';border-color:'+b+'">'+(v>=0?'+':'')+v.toFixed(2)+'R</span>';
+  }).join('');
+}
+document.getElementById('rPlus').addEventListener('click',function(){rVal=Math.round((rVal+rStep)*100)/100;rHist.push(rVal);drawR();});
+document.getElementById('rMinus').addEventListener('click',function(){rVal=Math.round((rVal-rStep)*100)/100;rHist.push(rVal);drawR();});
+document.getElementById('rReset').addEventListener('click',function(){rVal=0;rHist=[];drawR();});
+document.querySelectorAll('.r-sbtn').forEach(function(b){
+  b.addEventListener('click',function(){
+    rStep=parseFloat(this.dataset.step);
+    document.querySelectorAll('.r-sbtn').forEach(function(x){x.classList.remove('on');});
+    this.classList.add('on');
+  });
+});
+drawR();
+
+/* IMAGES */
+function imgEmpty(id,lbl){
+  var box=document.getElementById(id);
+  box.innerHTML='<div class="img-icon">⬚</div><div class="img-sublbl">'+lbl+'</div><div class="img-hint">Click, paste or drag</div>';
+}
+function imgSet(id,src){
+  if(id==='imgA') imgAdata=src; else imgBdata=src;
+  var tag=id==='imgA'?'BEFORE':'AFTER';
+  document.getElementById(id).innerHTML=
+    '<img src="'+src+'" alt="chart">'+
+    '<div class="img-ov"><button class="btn-rmv" data-box="'+id+'">REMOVE</button></div>'+
+    '<div class="img-tag">'+tag+'</div>';
+}
+function loadImg(file,id){
+  if(!file||!file.type.startsWith('image/')) return;
+  var fr=new FileReader(); fr.onload=function(e){imgSet(id,e.target.result);}; fr.readAsDataURL(file);
+}
+// Click
+['imgA','imgB'].forEach(function(id){
+  document.getElementById(id).addEventListener('click',function(e){
+    if(e.target.closest('.btn-rmv')) return;
+    fileTgt=id; document.getElementById('filePick').click();
+  });
+});
+// File input
+document.getElementById('filePick').addEventListener('change',function(){
+  if(this.files[0]&&fileTgt) loadImg(this.files[0],fileTgt);
+  this.value='';
+});
+// Remove via delegation
+document.addEventListener('click',function(e){
+  var btn=e.target.closest('.btn-rmv');
+  if(!btn) return;
+  e.stopPropagation();
+  var id=btn.dataset.box;
+  if(id==='imgA') imgAdata=null; else imgBdata=null;
+  imgEmpty(id,id==='imgA'?'Before':'After');
+});
+// Paste
+document.addEventListener('paste',function(e){
+  var focused=document.activeElement, tgt=null;
+  if(focused&&(focused.id==='imgA'||focused.id==='imgB')) tgt=focused.id;
+  else if(!imgAdata) tgt='imgA';
+  else if(!imgBdata) tgt='imgB';
+  if(!tgt) return;
+  var items=e.clipboardData.items;
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.startsWith('image/')){e.preventDefault();loadImg(items[i].getAsFile(),tgt);break;}
+  }
+});
+// Drag & drop
+['imgA','imgB'].forEach(function(id){
+  var b=document.getElementById(id);
+  b.addEventListener('dragover',function(e){e.preventDefault();b.style.borderColor='var(--gold)';});
+  b.addEventListener('dragleave',function(){b.style.borderColor='';});
+  b.addEventListener('drop',function(e){e.preventDefault();b.style.borderColor='';loadImg(e.dataTransfer.files[0],id);});
+});
+
+/* CLEAR ALL */
+document.getElementById('btnClear').addEventListener('click',function(){
+  if(!confirm('Clear all fields? This cannot be undone.')) return;
+  ['fAsset','fEntry','fSL','fTP','fSize','fPnl','fPips','fNotes','fMistakes'].forEach(function(id){document.getElementById(id).value='';});
+  ['fTF','fSess','fStrat'].forEach(function(id){document.getElementById(id).value='';});
+  document.querySelectorAll('.chk-row').forEach(function(r){r.classList.remove('on');});
+  document.getElementById('chkScore').textContent='0 / 8';
+  document.getElementById('chkFill').style.width='0';
+  dir=null; document.getElementById('btnLong').classList.remove('on'); document.getElementById('btnShort').classList.remove('on');
+  res=null; document.getElementById('btnWin').classList.remove('on'); document.getElementById('btnLoss').classList.remove('on'); document.getElementById('btnBE').classList.remove('on');
+  htf=null; document.getElementById('htfBull').classList.remove('on'); document.getElementById('htfBear').classList.remove('on');
+  grade=null; document.querySelectorAll('.grade-btn').forEach(function(b){b.classList.remove('on');});
+  document.querySelectorAll('.feel-chip').forEach(function(c){c.classList.remove('on');});
+  document.getElementById('fConf').value=5; document.getElementById('confDisp').textContent='5 / 10';
+  rVal=0; rHist=[]; drawR();
+  imgAdata=null; imgBdata=null; imgEmpty('imgA','Before'); imgEmpty('imgB','After');
+});
+
+/* NEWS TICKER */
+var news=[
+  {t:'US-China tariff escalation — new semiconductor export restrictions announced by Commerce Dept',c:'alert'},
+  {t:'Federal Reserve holds rates — officials signal patience amid sticky inflation readings',c:'hot'},
+  {t:'OPEC+ extends production cuts into Q3 — Brent crude holds near $87/bbl'},
+  {t:'NATO increases Baltic defence presence following heightened Russian military activity',c:'alert'},
+  {t:'Gold near multi-month highs as dollar retreats — safe haven demand elevated',c:'hot'},
+  {t:'UK CPI remains above 2% target — Bank of England watching wage data closely'},
+  {t:'Strait of Hormuz shipping insurance costs surge on escalating Middle East tensions',c:'alert'},
+  {t:'Dollar index retreats as US jobs data misses — DXY tests key support at 104',c:'hot'},
+  {t:'Taiwan Strait military activity elevated — risk premium priced into Asian equities',c:'alert'},
+  {t:'S&P 500 volatility index spikes as earnings season begins with mixed corporate results'},
+  {t:'Bitcoin consolidates at key support — institutional ETF outflows continue this week'},
+  {t:'EU debates fresh Russia sanctions package — energy dependency remains political flashpoint',c:'alert'},
+  {t:'ECB holds rates steady — Lagarde signals data-dependent path through remainder of 2025'},
+  {t:'Iran nuclear talks stall — risk of sanctions reimposition weighs on energy markets',c:'alert'},
+  {t:'USD/JPY approaches 155 — Japanese officials signal readiness to intervene in FX markets',c:'hot'},
+  {t:'Chinese economy shows uneven recovery — property sector continues to weigh on growth'},
+  {t:'India-Pakistan border tensions flare — South Asian volatility elevated across asset classes',c:'alert'},
+  {t:'Copper rallies on Chinese infrastructure stimulus — industrial metals complex outperforms'},
+  {t:'10-Year US Treasury yield climbs — bond market reassessing rate cut timing',c:'hot'},
+  {t:'IMF revises global growth forecast lower — warns of fragmentation risks from geopolitical blocs'},
+  {t:'North Korea missile tests resume — South Korean won and KOSPI under renewed pressure',c:'alert'},
+  {t:'Swiss franc strengthens as European political risks mount — SNB intervention risk rises'},
+];
+var doubled=news.concat(news);
+document.getElementById('ticker').innerHTML=doubled.map(function(h){
+  return '<span class="ni'+(h.c?' '+h.c:'')+'">' + h.t + '</span>';
+}).join('');
+
+/* PDF EXPORT */
+document.getElementById('btnPDF').addEventListener('click',function(){
+  if(!window.jspdf){alert('PDF library loading — try again shortly.');return;}
+  var j=window.jspdf.jsPDF;
+  var doc=new j({orientation:'portrait',unit:'mm',format:'a4'});
+  var W=210,H=297,mg=13,cw=W-mg*2;
+  var GOLD=[201,168,76],CYAN=[0,212,255],GRN=[0,230,118],RED=[255,61,87],ORG=[255,152,0],DIM=[90,100,130],LIT=[220,215,200],BG=[11,15,26];
+
+  // Page background
+  doc.setFillColor(5,7,13); doc.rect(0,0,W,H,'F');
+
+  function box(x,y,w,h){doc.setFillColor.apply(doc,BG);doc.setDrawColor(201,168,76);doc.setLineWidth(0.2);doc.roundedRect(x,y,w,h,1,1,'FD');}
+  function hd(txt,x,y){doc.setFontSize(7);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,GOLD);doc.setCharSpace(2);doc.text(txt.toUpperCase(),x,y);doc.setCharSpace(0);doc.setDrawColor.apply(doc,GOLD);doc.setLineWidth(0.15);doc.line(x,y+1,x+52,y+1);}
+  function lb(txt,x,y){doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,DIM);doc.text(txt.toUpperCase(),x,y);}
+  function vl(txt,x,y,col){doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,col||LIT);doc.text(String(txt||'—'),x,y);}
+  function sv(txt,x,y,col){doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,col||LIT);doc.text(String(txt||'—'),x,y);}
+
+  // Header
+  doc.setFillColor.apply(doc,BG);doc.rect(0,0,W,20,'F');
+  doc.setDrawColor.apply(doc,GOLD);doc.setLineWidth(0.3);doc.line(0,20,W,20);
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,GOLD);doc.setCharSpace(3);
+  doc.text('TRADING COMMAND CENTRE',mg+3,8);doc.setCharSpace(0);
+  doc.setFontSize(6);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,DIM);
+  doc.text('SESSION REPORT — CONFIDENTIAL',mg+3,13);
+  var now=new Date();
+  doc.setFontSize(6.5);doc.text(now.toUTCString(),W-mg,8,{align:'right'});
+  // R in header
+  var rs=rVal>=0?'+':'';
+  doc.setFontSize(13);doc.setFont('helvetica','bold');
+  doc.setTextColor.apply(doc,rVal>0?GRN:rVal<0?RED:CYAN);
+  doc.text(rs+rVal.toFixed(2)+'R',W-mg,15,{align:'right'});
+  doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,DIM);
+  doc.text('R MULTIPLE',W-mg,19,{align:'right'});
+
+  var y=23;
+
+  // Row 1: Asset + Direction + Result
+  var rh1=34;
+  box(mg,y,cw*.40,rh1);box(mg+cw*.42,y,cw*.26,rh1);box(mg+cw*.70,y,cw*.30,rh1);
+  hd('Asset Details',mg+3,y+5);
+  lb('Instrument',mg+3,y+11);vl(document.getElementById('fAsset').value,mg+3,y+16,CYAN);
+  lb('Timeframe',mg+3,y+21);sv(document.getElementById('fTF').value,mg+3,y+26);
+  lb('Session',mg+30,y+21);sv(document.getElementById('fSess').value,mg+30,y+26);
+  lb('Strategy',mg+56,y+11);sv(document.getElementById('fStrat').value,mg+56,y+16);
+  lb('Confidence',mg+56,y+21);sv(document.getElementById('fConf').value+'/10',mg+56,y+26);
+  // Direction panel
+  var dx=mg+cw*.42+3;
+  hd('Direction',dx,y+5);
+  var dc=dir==='long'?GRN:dir==='short'?RED:DIM, dt=dir?dir.toUpperCase():'NOT SET';
+  doc.setFontSize(15);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,dc);
+  doc.text(dt,dx+cw*.13,y+21,{align:'center'});
+  lb('HTF: '+(htf?htf.toUpperCase():'N/A'),dx,y+29);
+  // Result panel
+  var rx=mg+cw*.70+3;
+  hd('Result',rx,y+5);
+  var rc=res==='win'?GRN:res==='loss'?RED:res==='be'?ORG:DIM, rt=res?res.toUpperCase():'PENDING';
+  doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,rc);
+  doc.text(rt,rx+cw*.15,y+19,{align:'center'});
+  var pv=document.getElementById('fPnl').value, pips=document.getElementById('fPips').value;
+  if(pv){lb('P&L',rx,y+24);sv('$'+pv,rx,y+29,parseFloat(pv)>=0?GRN:RED);}
+  if(pips){lb('Pips',rx+cw*.14,y+24);sv(pips,rx+cw*.14,y+29);}
+  if(grade){lb('Grade',rx+cw*.22,y+24);vl(grade,rx+cw*.22,y+29,GOLD);}
+  y+=rh1+4;
+
+  // Row 2: Price levels
+  var rh2=19;
+  box(mg,y,cw,rh2);hd('Price Levels',mg+3,y+5);
+  var prices=[['Entry',document.getElementById('fEntry').value],['Stop Loss',document.getElementById('fSL').value,RED],['Take Profit',document.getElementById('fTP').value,GRN],['Position Size',document.getElementById('fSize').value]];
+  prices.forEach(function(p,i){var px=mg+3+i*(cw/4);lb(p[0],px,y+10);sv(p[1]||'—',px,y+15,p[2]||LIT);});
+  y+=rh2+4;
+
+  // Row 3: Checklist + Feelings
+  var rh3=54;
+  box(mg,y,cw*.44,rh3);box(mg+cw*.46,y,cw*.54,rh3);
+  hd('Pre-Trade Checklist',mg+3,y+5);
+  var ci=document.querySelectorAll('.chk-row'), cd=document.querySelectorAll('.chk-row.on');
+  ci.forEach(function(item,i){
+    var col=Math.floor(i/4),row=i%4,cx=mg+3+col*44,cy=y+12+row*9,on=item.classList.contains('on');
+    if(on)doc.setFillColor.apply(doc,GRN);else doc.setFillColor(50,60,80);
+    doc.rect(cx,cy-2.5,3,3,'F');
+    doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,on?GRN:DIM);
+    doc.text(item.querySelector('.chk-lbl').textContent,cx+5,cy);
+  });
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,GOLD);
+  doc.text(cd.length+'/'+ci.length,mg+3,y+rh3-4);
+  // Feelings
+  var fx=mg+cw*.46+3;
+  hd('Emotional State',fx,y+5);
+  var bf=Array.from(document.querySelectorAll('#feelB .feel-chip.on')).map(function(e){return e.textContent;});
+  var af=Array.from(document.querySelectorAll('#feelA .feel-chip.on')).map(function(e){return e.textContent;});
+  lb('Before trade:',fx,y+12);
+  doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,CYAN);
+  doc.text(bf.length?bf.join(' · '):'—',fx,y+17,{maxWidth:cw*.5});
+  lb('After trade:',fx,y+28);doc.setTextColor.apply(doc,ORG);
+  doc.text(af.length?af.join(' · '):'—',fx,y+33,{maxWidth:cw*.5});
+  y+=rh3+4;
+
+  // Row 4: Notes + Mistakes
+  var rh4=38;
+  box(mg,y,cw*.58,rh4);box(mg+cw*.60,y,cw*.40,rh4);
+  hd('Trade Notes',mg+3,y+5);
+  var nl=doc.splitTextToSize(document.getElementById('fNotes').value||'—',cw*.55);
+  doc.setFontSize(6.5);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,LIT);
+  doc.text(nl.slice(0,7),mg+3,y+11);
+  var ml=mg+cw*.60+3;
+  hd('Lessons / Mistakes',ml,y+5);
+  var mls=doc.splitTextToSize(document.getElementById('fMistakes').value||'—',cw*.37);
+  doc.text(mls.slice(0,7),ml,y+11);
+  y+=rh4+4;
+
+  // Row 5: Images
+  if(imgAdata||imgBdata){
+    var ih=68,iw=(cw-4)/2;
+    if(imgAdata){box(mg,y,iw,ih);hd('Before Entry',mg+3,y+5);try{doc.addImage(imgAdata,'JPEG',mg+1,y+8,iw-2,ih-10);}catch(e){}}
+    if(imgBdata){box(mg+iw+4,y,iw,ih);hd('After Exit',mg+iw+7,y+5);try{doc.addImage(imgBdata,'JPEG',mg+iw+5,y+8,iw-2,ih-10);}catch(e){}}
+    y+=ih+4;
+  }
+
+  // Footer
+  doc.setFillColor.apply(doc,BG);doc.rect(0,H-10,W,10,'F');
+  doc.setDrawColor.apply(doc,GOLD);doc.setLineWidth(0.2);doc.line(0,H-10,W,H-10);
+  doc.setFontSize(5.5);doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,DIM);
+  doc.text('TRADING COMMAND CENTRE — CONFIDENTIAL SESSION REPORT',mg,H-5);
+  doc.text('Generated: '+now.toUTCString(),W-mg,H-5,{align:'right'});
+  doc.save('trade-journal-'+now.toISOString().slice(0,10)+'.pdf');
+});
+
+})();
+</script>
+</body>
+</html>
